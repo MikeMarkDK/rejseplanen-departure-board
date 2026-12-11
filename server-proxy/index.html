@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="UTF-8">
+<meta name="google" content="notranslate">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Afgange: Busser og Letbane</title>
+
+<style>
+:root {
+--bg: #0f1419;
+--panel: #16202a;
+--panel-2: #1d2a36;
+--text: #ecf2f8;
+--muted: #9fb0c1;
+--accent: #4fd1c5;
+--ok: #2fbf71;
+--warn: #f6c445;
+--late: #ff7b72;
+--border: rgba(255,255,255,0.08);
+}
+* { box-sizing: border-box; }
+body {
+margin: 0;
+font-family: Arial, sans-serif;
+background: linear-gradient(180deg, #0a1015, var(--bg));
+color: var(--text);
+}
+.wrap {
+max-width: 1280px;
+margin: 0 auto;
+padding: 24px;
+}
+.top {
+display: grid;
+grid-template-columns: 1fr auto;
+gap: 16px;
+align-items: end;
+margin-bottom: 20px;
+}
+h1 {
+margin: 0;
+font-size: clamp(28px, 4vw, 48px);
+line-height: 1.05;
+}
+.sub {
+margin-top: 8px;
+color: var(--muted);
+font-size: 15px;
+line-height: 1.45;
+}
+.clock {
+text-align: center;
+font-size: 64px;
+font-weight: 700;
+letter-spacing: 0.04em;
+}
+.stopbar {
+margin-bottom: 20px;
+}
+.card {
+background: var(--panel);
+border: 1px solid var(--border);
+border-radius: 16px;
+padding: 14px 16px;
+}
+.label {
+color: var(--muted);
+font-size: 12px;
+text-transform: uppercase;
+letter-spacing: 0.08em;
+margin-bottom: 8px;
+}
+.value {
+font-size: 20px;
+font-weight: 700;
+word-break: break-word;
+}
+.board {
+overflow: hidden;
+border-radius: 20px;
+border: 1px solid var(--border);
+background: var(--panel);
+}
+table {
+width: 100%;
+border-collapse: collapse;
+}
+thead th {
+background: var(--panel-2);
+color: var(--muted);
+text-align: left;
+font-size: 12px;
+text-transform: uppercase;
+letter-spacing: 0.08em;
+padding: 14px 16px;
+}
+tbody td {
+padding: 16px;
+border-top: 1px solid var(--border);
+font-size: 18px;
+vertical-align: middle;
+}
+tbody tr:nth-child(even) {
+background: rgba(255,255,255,0.02);
+}
+.line {
+font-weight: 800;
+font-size: 28px;
+color: var(--accent);
+white-space: nowrap;
+}
+.dir {
+font-weight: 600;
+}
+.planned, .muted {
+color: var(--muted);
+font-size: 14px;
+margin-top: 4px;
+}
+.time {
+font-size: 24px;
+font-weight: 800;
+white-space: nowrap;
+}
+.time del {
+color: var(--late);
+opacity: 0.8;
+}
+.badge {
+display: inline-block;
+padding: 6px 10px;
+border-radius: 999px;
+font-size: 13px;
+font-weight: 700;
+}
+.rt { background: rgba(47,191,113,0.16); color: #88efb3; }
+.sched { background: rgba(246,196,69,0.16); color: #ffd978; }
+.aflyst-badge { background: rgba(255,123,114,0.16); color: var(--late); }
+
+.delay-ok { color: var(--ok); }
+.delay-warn { color: var(--warn); }
+.delay-late { color: var(--late); }
+
+.notice {
+margin-top: 16px;
+color: var(--muted);
+font-size: 14px;
+line-height: 1.5;
+}
+.error {
+margin-top: 16px;
+padding: 14px 16px;
+background: rgba(255,123,114,0.1);
+border: 1px solid rgba(255,123,114,0.35);
+border-radius: 12px;
+display: none;
+white-space: pre-wrap;
+}
+.okbox {
+margin-top: 16px;
+padding: 12px 14px;
+background: rgba(47,191,113,0.08);
+border: 1px solid rgba(47,191,113,0.24);
+border-radius: 12px;
+color: #bcefd0;
+display: none;
+}
+.empty {
+padding: 28px 16px;
+color: var(--muted);
+text-align: center;
+font-size: 18px;
+}
+
+@media (max-width: 768px) {
+    .wrap { padding: 12px; }
+    .top { grid-template-columns: 1fr; gap: 8px; margin-bottom: 12px; }
+    .clock { text-align: left; font-size: 40px; }
+    h1 { font-size: 24px; }
+
+    table, thead, tbody, th, td, tr { display: block; }
+    thead { display: none; }
+
+    tbody tr {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        grid-template-areas:
+            "line time"
+            "dir time"
+            "status status";
+        gap: 4px 12px;
+        padding: 16px 12px;
+        border-bottom: 1px solid var(--border);
+    }
+
+    tbody td { padding: 0; border: none; }
+    tbody td:nth-child(1) { grid-area: line; align-self: end; }
+    tbody td:nth-child(2) { grid-area: dir; align-self: start; }
+    tbody td:nth-child(3) { grid-area: time; text-align: right; }
+    tbody td:nth-child(4) {
+        grid-area: status;
+        display: flex;
+        justify-content: flex-end;
+        align-items: center;
+        gap: 12px;
+        margin-top: 12px;
+        padding-top: 12px;
+        border-top: 1px dashed rgba(255,255,255,0.1);
+    }
+
+    .line { font-size: 24px; }
+    .dir { font-size: 15px; white-space: normal; line-height: 1.3; color: var(--muted); }
+    .time { font-size: 24px; }
+    .planned { margin-top: 0 !important; font-size: 13px; }
+}
+</style>
+
+</head>
+<body>
+<div class="wrap">
+<div class="top">
+<div>
+<h1>Afgange: Busser og Letbane</h1>
+<div class="sub"></div>
+</div>
+<div class="clock" id="clock">--:--</div>
+</div>
+
+<div class="stopbar">
+<div class="card">
+<div class="label">Stoppested:</div>
+<div class="value">Stop Name / Street Name (Bus & Letbane)</div>
+</div>
+</div>
+
+<div class="board">
+<table>
+<thead>
+<tr>
+<th>Linie</th>
+<th>Retning</th>
+<th>Afgang</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody id="rows">
+<tr><td colspan="4" class="empty">Henter data...</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="okbox" id="okBox"></div>
+<div class="error" id="errorBox"></div>
+<div class="notice">Copyright: Michal Markiewicz, Aarhus Tech.</div>
+</div>
+
+<script>
+// Configuration constants
+var STOP_ID = 'STOP_ID';
+var REFRESH_MS = 59000;
+var ACTIVE_FROM = 8;
+var ACTIVE_TO = 17;
+var MAX_ROWS = 18;
+
+var rowsEl = document.getElementById('rows');
+var clockEl = document.getElementById('clock');
+var errorBox = document.getElementById('errorBox');
+var okBox = document.getElementById('okBox');
+
+/**
+ * Formats an HH:MM:SS time string into HH:MM.
+ * @param {string} timeStr - Raw time string from API.
+ * @returns {string} Formatted HH:MM string or em-dash if missing.
+ */
+function formatTime(timeStr) {
+  if (!timeStr) return '—';
+  var parts = timeStr.split(':');
+  return parts[0] + ':' + parts[1];
+}
+
+/**
+ * Updates the digital clock element in the top-right header with the current local time.
+ */
+function tickClock() {
+  var now = new Date();
+  var h = String(now.getHours()).padStart(2, '0');
+  var m = String(now.getMinutes()).padStart(2, '0');
+  clockEl.textContent = h + ':' + m;
+}
+
+/**
+ * Checks whether the current day and hour fall within configured active display hours (Mon-Fri).
+ * @param {Date} [dateObj] - Optional Date instance for evaluation.
+ * @returns {boolean} True if within active weekday hours.
+ */
+function isActiveHours(dateObj) {
+  var d = dateObj || new Date();
+  var day = d.getDay();
+  var isWeekday = day >= 1 && day <= 5;
+  var h = d.getHours();
+  return isWeekday && h >= ACTIVE_FROM && h < ACTIVE_TO;
+}
+
+/**
+ * Calculates the delay in whole minutes between planned and real-time departure strings.
+ * @param {string} planned - Scheduled departure time (HH:MM:SS).
+ * @param {string} actual - Real-time departure estimate (HH:MM:SS).
+ * @returns {number} Difference in minutes.
+ */
+function minsDiff(planned, actual) {
+  var p = planned.split(':').map(Number);
+  var a = actual.split(':').map(Number);
+  var pSec = (p[0] * 3600) + (p[1] * 60) + (p[2] || 0);
+  var aSec = (a[0] * 3600) + (a[1] * 60) + (a[2] || 0);
+  return Math.round((aSec - pSec) / 60);
+}
+
+/**
+ * Converts an HH:MM:SS time string into total seconds since midnight for chronological sorting.
+ * @param {string} timeStr - Time string to convert.
+ * @returns {number} Total seconds since 00:00:00.
+ */
+function toSeconds(timeStr) {
+  if (!timeStr) return Number.MAX_SAFE_INTEGER;
+  var parts = timeStr.split(':').map(Number);
+  return (parts[0] * 3600) + (parts[1] * 60) + (parts[2] || 0);
+}
+
+/**
+ * Escapes special HTML characters to prevent XSS when injecting API strings into the DOM.
+ * @param {*} value - Input value to sanitize.
+ * @returns {string} HTML-escaped string.
+ */
+function escapeHtml(value) {
+  return String(value)
+    .replace(/&/g, '&')
+    .replace(/</g, '<')
+    .replace(/>/g, '>')
+    .replace(/"/g, '"')
+    .replace(/'/g, ''');
+}
+
+/**
+ * Displays a status or error banner below the departure table.
+ * @param {'error'|'ok'} type - Banner severity type.
+ * @param {string} message - Text message to display.
+ */
+function setMessage(type, message) {
+  if (type === 'error') {
+    errorBox.textContent = message;
+    errorBox.style.display = 'block';
+    okBox.style.display = 'none';
+  } else {
+    okBox.textContent = message;
+    okBox.style.display = 'block';
+    errorBox.style.display = 'none';
+  }
+}
+
+/**
+ * Hides and clears both status and error notification boxes.
+ */
+function clearMessages() {
+  errorBox.textContent = '';
+  errorBox.style.display = 'none';
+  okBox.textContent = '';
+  okBox.style.display = 'none';
+}
+
+/**
+ * Normalizes a raw departure object from the Rejseplanen JSON schema into a unified structure.
+ * @param {Object} dep - Raw departure record from API JSON.
+ * @param {string} stopId - Fallback stop ID.
+ * @returns {Object} Normalized departure item.
+ */
+function normalizeDeparture(dep, stopId) {
+  var product = dep.Product || dep.product || {};
+  var name = product.displayNumber || product.line || dep.name || dep.line || '—';
+  var planned = dep.time || '';
+  var realtime = dep.rtTime || '';
+  var shown = realtime || planned;
+  var stopExtId = dep.stopExtId || stopId;
+  var direction = dep.direction || dep.finalStop || 'Mangler retning';
+  var isRealtime = !!realtime;
+  var delay = (planned && realtime) ? minsDiff(planned, realtime) : 0;
+  var isCancelled = (dep.cancelled === true || dep.cancelled === 'true' || dep.cancelled === '1');
+
+  return {
+    name: name,
+    direction: direction,
+    planned: planned,
+    realtime: realtime,
+    shown: shown,
+    stopId: stopExtId,
+    isRealtime: isRealtime,
+    delay: delay,
+    departureSeconds: toSeconds(shown),
+    isCancelled: isCancelled
+  };
+}
+
+/**
+ * Builds the HTML table row markup for a single normalized departure item.
+ * @param {Object} item - Normalized departure object.
+ * @returns {string} HTML <tr> string.
+ */
+function rowHtml(item) {
+  var delayText = '';
+  var badge = '';
+  var timeHtml = '';
+  var plannedHtml = '';
+
+  if (item.isCancelled) {
+    timeHtml = '<del class="delay-late">' + escapeHtml(formatTime(item.planned)) + '</del>';
+    plannedHtml = '';
+    delayText = '<span class="delay-late" style="font-weight:700;">Aflyst</span>';
+    badge = '<span class="badge aflyst-badge">Aflyst</span>';
+  } else if (item.isRealtime) {
+    badge = '<span class="badge rt">Live</span>';
+
+    if (item.delay >= 3) {
+      timeHtml = '<span class="delay-warn">' + escapeHtml(formatTime(item.shown)) + '</span>';
+      plannedHtml = '<div class="planned">plan: <del>' + escapeHtml(formatTime(item.planned)) + '</del></div>';
+      delayText = '<span class="delay-warn">+' + escapeHtml(item.delay) + ' min</span>';
+    } else {
+      timeHtml = '<span class="delay-ok">' + escapeHtml(formatTime(item.shown)) + '</span>';
+
+      if (item.delay > 0) {
+        plannedHtml = '<div class="planned">plan: <del>' + escapeHtml(formatTime(item.planned)) + '</del></div>';
+        delayText = '<span class="delay-ok">+' + escapeHtml(item.delay) + ' min</span>';
+      } else {
+        plannedHtml = '';
+        delayText = '<span class="delay-ok">Til tiden</span>';
+      }
+    }
+  } else {
+    timeHtml = '<span>ca. ' + escapeHtml(formatTime(item.planned)) + '</span>';
+    plannedHtml = '<div class="planned">Kun planlagt tid</div>';
+    delayText = '<span class="muted">Ingen live-data</span>';
+    badge = '<span class="badge sched">Køreplan</span>';
+  }
+
+  var html = '';
+  html += '<tr>';
+  html += '<td><div class="line">' + escapeHtml(item.name) + '</div></td>';
+  html += '<td><div class="dir">' + escapeHtml(item.direction) + '</div></td>';
+  html += '<td><div class="time">' + timeHtml + '</div>' + plannedHtml + '</td>';
+  html += '<td>' + badge + '<div class="planned" style="margin-top:8px">' + delayText + '</div></td>';
+  html += '</tr>';
+  return html;
+}
+
+/**
+ * Renders a full-width placeholder message inside the departure table body.
+ * @param {string} message - Status text to display.
+ */
+function renderEmpty(message) {
+  rowsEl.innerHTML = '<tr><td colspan="4" class="empty">' + escapeHtml(message) + '</td></tr>';
+}
+
+/**
+ * Renders sorted departure rows into the table or displays an inactive/empty state message.
+ * @param {Array<Object>} items - Sorted array of normalized departures.
+ * @param {boolean} active - Whether current time is within active operating hours.
+ */
+function renderRows(items, active) {
+  if (!active) {
+    renderEmpty('Afgange henter kun på hverdage mellem 08.00-17.00.');
+    return;
+  }
+  if (!items.length) {
+    renderEmpty('Ingen afgange at vise.');
+    return;
+  }
+  var html = '';
+  var limit = Math.min(items.length, MAX_ROWS);
+  for (var i = 0; i < limit; i++) {
+    html += rowHtml(items[i]);
+  }
+  rowsEl.innerHTML = html;
+}
+
+/**
+ * Fetches cached departure JSON from the local web server with cache-busting timestamp.
+ * @returns {Promise<Array<Object>>} Promise resolving to normalized departure items.
+ */
+async function fetchDepartures() {
+  var url = 'rozklad.json?t=' + new Date().getTime();
+
+  var res = await fetch(url, {
+    method: 'GET',
+    headers: { 'Accept': 'application/json' }
+  });
+
+  var text = await res.text();
+  if (!res.ok) {
+    throw new Error('HTTP ' + res.status + ' while loading local JSON file: ' + text.slice(0, 100));
+  }
+
+  var json;
+  try {
+    json = JSON.parse(text);
+  } catch (e) {
+    throw new Error('Invalid JSON structure in rozklad.json: ' + text.slice(0, 100));
+  }
+
+  var raw = [];
+  if (json && json.DepartureBoard && json.DepartureBoard.Departure) {
+    raw = json.DepartureBoard.Departure;
+  } else if (json && json.Departure) {
+    raw = json.Departure;
+  }
+
+  if (!Array.isArray(raw)) {
+    raw = raw ? [raw] : [];
+  }
+
+  return raw.map(function(dep) {
+    return normalizeDeparture(dep, STOP_ID);
+  });
+}
+
+/**
+ * Orchestrates clock updates, active-hours validation, data retrieval, sorting, and DOM rendering.
+ */
+async function loadBoard() {
+  tickClock();
+  clearMessages();
+
+  var active = isActiveHours();
+  if (!active) {
+    renderRows([], false);
+    return;
+  }
+
+  renderEmpty('Henter data...');
+
+  try {
+    var results = await fetchDepartures();
+
+    var merged = [];
+    results.forEach(function(item) {
+      if (item.shown) merged.push(item);
+    });
+
+    merged.sort(function(a, b) {
+      return a.departureSeconds - b.departureSeconds;
+    });
+
+    renderRows(merged, true);
+    setMessage('ok', 'Afhentet ' + merged.length + ' afgange. Sidste opdatering: ' + new Date().toLocaleTimeString('da-DK', { hour12: false, hour: '2-digit', minute: '2-digit' }));
+  } catch (err) {
+    console.error(err);
+    renderEmpty('Systemfejl ved afhentning af data.');
+    setMessage('error', 'Systemfejl: ' + err.message);
+  }
+}
+
+window.addEventListener('error', function(event) {
+  setMessage('error', 'JavaScript Error: ' + event.message + ' (' + (event.filename || 'inline script') + ':' + (event.lineno || 0) + ')');
+});
+
+window.addEventListener('unhandledrejection', function(event) {
+  var reason = event.reason && event.reason.message ? event.reason.message : String(event.reason);
+  setMessage('error', 'Unhandled Promise rejection: ' + reason);
+});
+
+tickClock();
+loadBoard();
+setInterval(tickClock, 1000);
+setInterval(loadBoard, REFRESH_MS);
+</script>
+</body>
+</html>

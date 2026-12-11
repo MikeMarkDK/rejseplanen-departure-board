@@ -1,0 +1,8 @@
+# Ignore generated API payload cache
+rozklad.json
+*.tmp
+
+# OS and editor metadata
+.DS_Store
+Thumbs.db
+.vscode/

@@ -1,0 +1,16 @@
+# Sway Kiosk Configuration for Raspberry Pi OS Lite
+# Place this file at: ~/.config/sway/config
+
+# Rotate display 270 degrees for vertical portrait mounting (use 0 for standard landscape)
+output * transform 270
+
+# Hide mouse cursor after 1 second of inactivity
+seat * hide_cursor 1000
+
+# Disable screen blanking / power saving via swayidle (optional)
+# exec swayidle -w timeout 600 'swaymsg "output * power off"' resume 'swaymsg "output * power on"'
+
+# Launch Chromium in full-screen kiosk mode
+# Option A (Server Proxy): http://<SERVER_IP>/index.html
+# Option B (Local Standalone): file:///home/pi/web/index.html?accessId=TOKEN&stopId=STOP_ID
+exec chromium --kiosk --noerrdialogs --disable-infobars --no-first-run --check-for-update-interval=31536000 "http://<SERVER_IP>/index.html"
