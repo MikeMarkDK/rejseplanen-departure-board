@@ -2,6 +2,12 @@
 
 A lightweight, zero-dependency, dark-mode public transport departure board powered by the **Rejseplanen API** (Denmark). Designed for Raspberry Pi kiosks and local network displays, featuring automatic mobile responsiveness and built-in API quota protection.
 
+## Preview
+
+| Kiosk / Display View | Web / Desktop View |
+| :---: | :---: |
+| ![Kiosk Display](assets/001.jpg) | ![Desktop Screenshot](assets/002.jpg) |
+
 ## Architecture Overview
 
 ### Option A: Server Proxy (`server-proxy/`) — Recommended
